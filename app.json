@@ -3,7 +3,7 @@
     "name": "Vzbel",
     "slug": "task-management-app",
     "scheme": "vzbel",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/V_white.png",
     "userInterfaceStyle": "automatic",

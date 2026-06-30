@@ -16,6 +16,8 @@ import LoginScreen from "./src/screens/LoginScreen";
 import RegisterScreen from "./src/screens/RegisterScreen";
 import ResetPasswordScreen from "./src/screens/ResetPasswordScreen";
 import UserTabNavigator from "./src/navigation/UserTabNavigator";
+import OnboardingScreen from "./src/screens/OnboardingScreen";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type RootStackParamList = {
   LoginScreen: undefined;
@@ -23,14 +25,18 @@ type RootStackParamList = {
   ResetPasswordScreen: undefined;
   UserTabNavigator: undefined;
   UserDashboard: undefined;
+  OnboardingScreen: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 // Keep the splash screen visible while we fetch resources
-SplashScreen.preventAutoHideAsync();
+console.log("App.tsx - preventAutoHideAsync calling...");
+SplashScreen.preventAutoHideAsync().catch(err => console.log("preventAutoHide error", err));
+console.log("App.tsx - preventAutoHideAsync called");
 
 const AppContent = () => {
+  console.log("AppContent rendering...");
   const { colors, isDark } = useTheme();
 
   return (
@@ -46,19 +52,32 @@ const AppContent = () => {
 };
 
 const App = () => {
+  console.log("App component rendering...");
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <AppContent />
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   );
 };
 
 const RootNavigator = () => {
   const { user, loading, signOut } = useAuth();
+  console.log("RootNavigator rendering, loading:", loading, "user:", user?.id);
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [hasSeenOnboarding, setHasSeenOnboarding] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const checkOnboarding = async () => {
+      try {
+        const value = await AsyncStorage.getItem("hasSeenOnboarding");
+        setHasSeenOnboarding(value === "true");
+      } catch (e) {
+        setHasSeenOnboarding(false);
+      }
+    };
+    checkOnboarding();
+  }, []);
 
   // Deep link üzerinden gelen PASSWORD_RECOVERY event'ini dinle
   useEffect(() => {
@@ -154,10 +173,10 @@ const RootNavigator = () => {
     }
   }, [loading]);
 
-  if (loading) {
+  if (loading || hasSeenOnboarding === null) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#007AFF" />
+        <Text>Yükleniyor...</Text>
       </View>
     );
   }
@@ -176,6 +195,9 @@ const RootNavigator = () => {
           </Stack.Screen>
         ) : !user ? (
           <Stack.Group>
+            {!hasSeenOnboarding && (
+              <Stack.Screen name="OnboardingScreen" component={OnboardingScreen} />
+            )}
             <Stack.Screen name="LoginScreen" component={LoginScreen} />
             <Stack.Screen name="RegisterScreen" component={RegisterScreen} />
             <Stack.Screen name="ResetPasswordScreen" component={ResetPasswordScreen} />

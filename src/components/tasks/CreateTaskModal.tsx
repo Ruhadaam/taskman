@@ -225,7 +225,7 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 placeholder="Görev Adı"
                 placeholderTextColor={colors.textSecondary}
                 value={newTask.title}
-                maxLength={isRecurring ? 15 : 30}
+                maxLength={100}
                 autoFocus={true}
                 onChangeText={(text) => onTaskChange("title", text)}
               />

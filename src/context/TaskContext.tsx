@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase, TABLES } from "../config/lib";
 import { Task, RecurringTask } from "../types";
 import { useAuth } from "./AuthContext";
-import { Alert, Platform, UIManager } from "react-native";
+import { Alert, Platform, UIManager, AppState } from "react-native";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -125,6 +125,20 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({
             setTasks([]);
             setRecurringTasks([]);
         }
+    }, [user, loadTasks, loadRecurringTasks]);
+
+    // Uygulama arka plandan ön plana geldiğinde görevleri yenilemek için
+    useEffect(() => {
+        const subscription = AppState.addEventListener("change", (nextAppState) => {
+            if (nextAppState === "active" && user) {
+                loadTasks();
+                loadRecurringTasks();
+            }
+        });
+
+        return () => {
+            subscription.remove();
+        };
     }, [user, loadTasks, loadRecurringTasks]);
 
 

@@ -25,6 +25,16 @@ import CreateTaskModal from "../components/tasks/CreateTaskModal";
 import TaskItem from "../components/tasks/TaskItem";
 import ScreenHeader from "../components/layout/ScreenHeader";
 
+const DAYS_TR = [
+  "Pazar",
+  "Pazartesi",
+  "Salı",
+  "Çarşamba",
+  "Perşembe",
+  "Cuma",
+  "Cumartesi",
+];
+
 type RootStackParamList = {
   LoginScreen: undefined;
 };
@@ -327,11 +337,19 @@ export default function UserDashboard() {
     }
   };
 
+  const todayName = DAYS_TR[getTurkeyDayOfWeek(new Date())];
+
+  const headerRight = (
+    <View style={{ padding: 4 }}>
+      {/* İleride ayarlar veya profil ikonu gelebilir */}
+    </View>
+  );
+
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
     >
-      <ScreenHeader title="Bugün" />
+      <ScreenHeader title={todayName} right={headerRight} />
 
       <FlatList
         data={filteredTasks}
