@@ -39,7 +39,7 @@ export default function OnboardingScreen() {
       
       <View style={styles.imageContainer}>
         <Image 
-          source={require("../../assets/onboarding/Gemini_Generated_Image_ag2dvuag2dvuag2d.png")} 
+          source={require("../../assets/2.png")} 
           style={styles.image} 
           resizeMode="cover"
         />

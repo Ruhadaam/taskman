@@ -6,6 +6,7 @@ import {
   FlatList,
   TouchableOpacity,
   Modal,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -21,7 +22,14 @@ import ScreenHeader from "../components/layout/ScreenHeader";
 
 export default function OverdueTasksScreen() {
   const navigation = useNavigation();
-  const { tasks, updateTaskStatus, updateTask, deleteTask } = useTasks();
+  const {
+    tasks,
+    updateTaskStatus,
+    updateTask,
+    deleteTask,
+    convertTaskToRecurring,
+    getTurkeyDateKey,
+  } = useTasks();
   const { colors } = useTheme();
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -33,9 +41,6 @@ export default function OverdueTasksScreen() {
   // Action Modal State
   const [actionModalVisible, setActionModalVisible] = useState(false);
   const [actionTask, setActionTask] = useState<Task | null>(null);
-
-  // Memoize filtered tasks
-  const { getTurkeyDateKey } = useTasks();
 
   const filteredTasks = useMemo(() => {
     const todayKey = getTurkeyDateKey(new Date());
@@ -57,45 +62,48 @@ export default function OverdueTasksScreen() {
     });
   }, [tasks, getTurkeyDateKey]);
 
-  const toggleTaskDone = (task: Task) => {
-    if (!task.id) return;
+  const updateContextTaskStatus = useCallback(
+    async (task: Task, newStatus: Task["status"]) => {
+      if (selectedTask && selectedTask.id === task.id) {
+        setSelectedTask({ ...selectedTask, status: newStatus });
+      }
 
-    if (completingTaskIds.has(task.id)) {
-      setCompletingTaskIds((prev) => {
-        const next = new Set(prev);
-        next.delete(task.id!);
-        return next;
-      });
-      return;
-    }
+      if (task.id) {
+        await updateTaskStatus(task.id, newStatus);
+      }
+    },
+    [selectedTask, updateTaskStatus],
+  );
 
-    setCompletingTaskIds((prev) => new Set(prev).add(task.id!));
+  const toggleTaskDone = useCallback(
+    (task: Task) => {
+      if (!task.id) return;
 
-    setTimeout(() => {
-      setCompletingTaskIds((currentSet) => {
-        if (currentSet.has(task.id!)) {
-          updateContextTaskStatus(task, "completed");
-          const next = new Set(currentSet);
+      if (completingTaskIds.has(task.id)) {
+        setCompletingTaskIds((prev) => {
+          const next = new Set(prev);
           next.delete(task.id!);
           return next;
-        }
-        return currentSet;
-      });
-    }, 400); // Wait for Animated.View fade-out in TaskItem
-  };
+        });
+        return;
+      }
 
-  const updateContextTaskStatus = async (
-    task: Task,
-    newStatus: Task["status"],
-  ) => {
-    if (selectedTask && selectedTask.id === task.id) {
-      setSelectedTask({ ...selectedTask, status: newStatus });
-    }
+      setCompletingTaskIds((prev) => new Set(prev).add(task.id!));
 
-    if (task.id) {
-      await updateTaskStatus(task.id, newStatus);
-    }
-  };
+      setTimeout(() => {
+        setCompletingTaskIds((currentSet) => {
+          if (currentSet.has(task.id!)) {
+            updateContextTaskStatus(task, "completed");
+            const next = new Set(currentSet);
+            next.delete(task.id!);
+            return next;
+          }
+          return currentSet;
+        });
+      }, 400); // Wait for Animated.View fade-out in TaskItem
+    },
+    [completingTaskIds, updateContextTaskStatus],
+  );
 
   const handleTaskPress = (task: Task) => {
     setSelectedTask(task);
@@ -126,27 +134,44 @@ export default function OverdueTasksScreen() {
   const handleSaveTask = async (title: string, date: Date) => {
     if (!selectedTask?.id) return;
     try {
-      await updateTask(selectedTask.id, {
+      const updated = await updateTask(selectedTask.id, {
         title,
         createdAt: date,
       });
-      setSelectedTask({
-        ...selectedTask,
-        title,
-        createdAt: date,
-      });
-      setDetailModalVisible(false);
+      if (updated) {
+        setSelectedTask({
+          ...selectedTask,
+          title,
+          createdAt: date,
+        });
+        setDetailModalVisible(false);
+      }
     } catch (error) {
       console.error("Görev güncellenirken hata:", error);
     }
   };
 
+  const handleConvertToRecurring = async (title: string, daysOfWeek?: number[]) => {
+    if (!selectedTask?.id) return;
+    try {
+      const converted = await convertTaskToRecurring(selectedTask.id, title, daysOfWeek);
+      if (converted) {
+        setDetailModalVisible(false);
+      }
+    } catch (error) {
+      console.error("Dönüştürme hatası:", error);
+      Alert.alert("Hata", "Görev dönüştürülürken bir hata oluştu.");
+    }
+  };
+
   const handleAddToToday = async (task: Task) => {
     if (!task.id) return;
+
     try {
       await updateTask(task.id, { createdAt: new Date() });
     } catch (error) {
       console.error("Bugüne eklenirken hata:", error);
+      Alert.alert("Hata", "Görev bugüne eklenirken bir hata oluştu.");
     }
   };
 
@@ -156,6 +181,7 @@ export default function OverdueTasksScreen() {
       await updateTask(task.id, { isArchived: true });
     } catch (error) {
       console.error("Archive error:", error);
+      Alert.alert("Hata", "Görev arşivlenirken bir hata oluştu.");
     }
   };
 
@@ -169,13 +195,17 @@ export default function OverdueTasksScreen() {
     setActionTask(null);
   };
 
-  const executeAddToToday = () => {
-    if (actionTask) handleAddToToday(actionTask);
+  const executeAddToToday = async () => {
+    if (actionTask) {
+      await handleAddToToday(actionTask);
+    }
     handleCloseActionModal();
   };
 
-  const executeArchive = () => {
-    if (actionTask) handleArchive(actionTask);
+  const executeArchive = async () => {
+    if (actionTask) {
+      await handleArchive(actionTask);
+    }
     handleCloseActionModal();
   };
 
@@ -207,7 +237,7 @@ export default function OverdueTasksScreen() {
         themeColors={colors}
       />
     ),
-    [colors, completingTaskIds],
+    [colors, completingTaskIds, toggleTaskDone],
   );
 
   return (
@@ -231,6 +261,7 @@ export default function OverdueTasksScreen() {
         onStatusChange={handleStatusChange}
         onDeleteTask={handleDeleteTask}
         onSave={handleSaveTask}
+        onConvertToRecurring={handleConvertToRecurring}
       />
 
       <Modal

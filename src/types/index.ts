@@ -5,6 +5,7 @@ export interface User {
   email: string;
   uid?: string;
   createdAt?: string;
+  update_flag?: boolean;
 }
 
 export type TaskStatus = "waiting" | "completed" | "past_due";

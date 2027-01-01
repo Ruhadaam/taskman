@@ -127,6 +127,7 @@ export default function UserDashboard() {
       });
 
     const combined = [...todayTasks, ...visibleRecurring];
+    console.log(`📱 [UserDashboard] Bugün (${todayStr}) için gösterilecek toplam görev: ${combined.length} (Normal: ${todayTasks.length}, Sabit: ${visibleRecurring.length})`);
     return combined.sort((a, b) => {
       if (a.status !== b.status) {
         if (a.status === "completed") return 1;
@@ -147,7 +148,7 @@ export default function UserDashboard() {
     if (!user?.id) return;
 
     try {
-      await addTask({
+      const created = await addTask({
         title: newTask.title,
         status: "waiting",
         // @ts-ignore
@@ -155,13 +156,15 @@ export default function UserDashboard() {
         createdBy: user.id,
       });
 
-      setNewTask({
-        title: "",
-        status: "waiting",
-        createdAt: new Date(),
-        createdBy: user.id,
-      });
-      setModalVisible(false);
+      if (created) {
+        setNewTask({
+          title: "",
+          status: "waiting",
+          createdAt: new Date(),
+          createdBy: user.id,
+        });
+        setModalVisible(false);
+      }
     } catch (error) {
       console.error("Görev oluşturma hatası:", error);
       Alert.alert("Hata", "Görev oluşturulurken bir hata oluştu");
@@ -262,9 +265,11 @@ export default function UserDashboard() {
   const handleSaveTask = async (title: string, date: Date) => {
     if (!selectedTask?.id) return;
     try {
-      await updateTask(selectedTask.id, { title, createdAt: date });
-      setSelectedTask({ ...selectedTask, title, createdAt: date });
-      setDetailModalVisible(false);
+      const updated = await updateTask(selectedTask.id, { title, createdAt: date });
+      if (updated) {
+        setSelectedTask({ ...selectedTask, title, createdAt: date });
+        setDetailModalVisible(false);
+      }
     } catch (error) {
       console.error("Görev güncellenirken hata:", error);
       Alert.alert("Hata", "Görev güncellenirken bir hata oluştu");
@@ -274,8 +279,10 @@ export default function UserDashboard() {
   const handleConvertToRecurring = async (title: string, daysOfWeek?: number[]) => {
     if (!selectedTask?.id) return;
     try {
-      await convertTaskToRecurring(selectedTask.id, title, daysOfWeek);
-      setDetailModalVisible(false);
+      const converted = await convertTaskToRecurring(selectedTask.id, title, daysOfWeek);
+      if (converted) {
+        setDetailModalVisible(false);
+      }
     } catch (error) {
       console.error("Dönüştürme hatası:", error);
       Alert.alert("Hata", "Görev dönüştürülürken bir hata oluştu");
@@ -285,8 +292,10 @@ export default function UserDashboard() {
   const handleConvertToNormal = async (title: string) => {
     if (!selectedRecurringTask?.id) return;
     try {
-      await convertRecurringToTask(selectedRecurringTask.id, title);
-      setRecurringModalVisible(false);
+      const converted = await convertRecurringToTask(selectedRecurringTask.id, title);
+      if (converted) {
+        setRecurringModalVisible(false);
+      }
     } catch (error) {
       console.error("Dönüştürme hatası:", error);
       Alert.alert("Hata", "Görev dönüştürülürken bir hata oluştu");
@@ -319,8 +328,10 @@ export default function UserDashboard() {
   const handleSaveRecurringTask = async (title: string, daysOfWeek?: number[]) => {
     if (!selectedRecurringTask?.id) return;
     try {
-      await updateRecurringTask(selectedRecurringTask.id, title, daysOfWeek);
-      setRecurringModalVisible(false);
+      const updated = await updateRecurringTask(selectedRecurringTask.id, title, daysOfWeek);
+      if (updated) {
+        setRecurringModalVisible(false);
+      }
     } catch (error) {
       console.error("Tekrarlanan görev güncellenirken hata:", error);
       Alert.alert("Hata", "Tekrarlanan görev güncellenirken bir hata oluştu");
@@ -394,10 +405,13 @@ export default function UserDashboard() {
           setNewTask({ ...newTask, [field]: value })
         }
         onCreateTask={handleCreateTask}
-        onCreateRecurringTask={(title, daysOfWeek) => {
-          addRecurringTask(title, daysOfWeek);
-          setNewTask({ ...newTask, title: "" });
-          setModalVisible(false);
+        onCreateRecurringTask={async (title, daysOfWeek) => {
+          const created = await addRecurringTask(title, daysOfWeek);
+          if (created) {
+            setNewTask((prev) => ({ ...prev, title: "" }));
+            setModalVisible(false);
+          }
+          return created;
         }}
       />
 

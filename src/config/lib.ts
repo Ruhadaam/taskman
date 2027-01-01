@@ -38,6 +38,7 @@ export type Database = {
           createdAt: string;
           unseen: string[];
           seen: string[];
+          update_flag?: boolean;
         };
         Insert: {
           id?: string;
@@ -47,6 +48,7 @@ export type Database = {
           createdAt?: string;
           unseen?: string[];
           seen?: string[];
+          update_flag?: boolean;
         };
         Update: {
           id?: string;
@@ -56,6 +58,7 @@ export type Database = {
           createdAt?: string;
           unseen?: string[];
           seen?: string[];
+          update_flag?: boolean;
         };
       };
     };

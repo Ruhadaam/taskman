@@ -65,7 +65,7 @@ const formatDisplayDateTR = (dateString: string) => {
 };
 
 export default function UpcomingTasksScreen() {
-  const { tasks, updateTaskStatus, updateTask, deleteTask, getTurkeyDateKey } =
+  const { tasks, updateTaskStatus, updateTask, deleteTask, convertTaskToRecurring, getTurkeyDateKey } =
     useTasks();
   const { colors, isDark } = useTheme();
 
@@ -128,6 +128,11 @@ export default function UpcomingTasksScreen() {
         return;
       }
 
+      if (task.status === "completed") {
+        updateTaskStatus(task.id, "waiting");
+        return;
+      }
+
       setCompletingTaskIds((prev) => new Set(prev).add(task.id!));
 
       setTimeout(() => {
@@ -173,10 +178,24 @@ export default function UpcomingTasksScreen() {
   const handleSaveTask = async (title: string, date: Date) => {
     if (!selectedTask?.id) return;
     try {
-      await updateTask(selectedTask.id, { title, createdAt: date });
-      setDetailModalVisible(false);
+      const updated = await updateTask(selectedTask.id, { title, createdAt: date });
+      if (updated) {
+        setDetailModalVisible(false);
+      }
     } catch (error) {
       console.error("Save error:", error);
+    }
+  };
+
+  const handleConvertToRecurring = async (title: string, daysOfWeek?: number[]) => {
+    if (!selectedTask?.id) return;
+    try {
+      const converted = await convertTaskToRecurring(selectedTask.id, title, daysOfWeek);
+      if (converted) {
+        setDetailModalVisible(false);
+      }
+    } catch (error) {
+      console.error("Convert error:", error);
     }
   };
 
@@ -259,6 +278,7 @@ export default function UpcomingTasksScreen() {
         onStatusChange={handleStatusChange}
         onDeleteTask={handleDeleteTask}
         onSave={handleSaveTask}
+        onConvertToRecurring={handleConvertToRecurring}
       />
     </SafeAreaView>
   );

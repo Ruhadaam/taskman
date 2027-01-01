@@ -29,7 +29,7 @@ interface CreateTaskModalProps {
   newTask: Task;
   onTaskChange: (field: keyof Task, value: any) => void;
   onCreateTask: () => void;
-  onCreateRecurringTask?: (title: string, daysOfWeek?: number[]) => void;
+  onCreateRecurringTask?: (title: string, daysOfWeek?: number[]) => void | Promise<boolean>;
 }
 
 const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
@@ -225,7 +225,6 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 placeholder="Görev Adı"
                 placeholderTextColor={colors.textSecondary}
                 value={newTask.title}
-                maxLength={100}
                 autoFocus={true}
                 onChangeText={(text) => onTaskChange("title", text)}
               />
@@ -427,11 +426,13 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 },
               ]}
               disabled={!newTask.title.trim()}
-              onPress={() => {
+              onPress={async () => {
                 if (isRecurring && onCreateRecurringTask) {
-                  onCreateRecurringTask(newTask.title, selectedDays);
-                  setIsRecurring(false);
-                  setSelectedDays([]);
+                  const created = await onCreateRecurringTask(newTask.title, selectedDays);
+                  if (created !== false) {
+                    setIsRecurring(false);
+                    setSelectedDays([]);
+                  }
                 } else {
                   onCreateTask();
                 }

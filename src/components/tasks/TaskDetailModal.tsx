@@ -228,7 +228,6 @@ const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 placeholder="Görev başlığı"
                 placeholderTextColor={colors.textSecondary}
                 value={editTitle}
-                maxLength={isRecurring ? 15 : 30}
                 onChangeText={setEditTitle}
               />
             </View>
